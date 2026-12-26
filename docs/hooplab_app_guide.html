@@ -1,0 +1,607 @@
+<!--
+  Source of truth for the "HoopLab — Complete App Guide" Google Doc.
+  Regenerate the Doc from this file whenever features ship.
+
+  Two hard rules, learned from how Google Drive imports this file:
+    1. NO inline tags (<strong>, <em>, <code>) inside <td>/<th> — they survive as
+       literal "**" characters in the imported Doc. Table cells must be plain text.
+    2. NO non-BMP characters (emoji such as U+1F4F1) anywhere — they are mangled
+       into mojibake. BMP symbols (→ ← ✓ ✕ ≥ ⚙) import correctly.
+  Prose outside tables supports the full range of formatting.
+-->
+
+<h1>HoopLab — Complete App Guide</h1>
+
+<p><em>What the app is, what it does, and how to use it.</em></p>
+
+<p>
+<strong>App version:</strong> 1.0.2 (build 3)<br>
+<strong>Platforms:</strong> iOS and Android (Flutter)<br>
+<strong>Document last updated:</strong> 27 July 2026<br>
+<strong>Source:</strong> regenerated from <code>docs/hooplab_app_guide.html</code> in the HoopLab repository as features ship.
+</p>
+
+<hr>
+
+<h1>1. What HoopLab Is</h1>
+
+<p>HoopLab is a basketball shooting-analysis app that runs <strong>entirely on your phone</strong>. Point a camera at a hoop — live, or from a video you already recorded — and HoopLab finds each shot, follows the ball through its arc, decides whether it went in, and scores your shooting form.</p>
+
+<p>There is no account, no server, and no network connection involved. Every piece of computer vision runs locally on the device, so your footage never leaves the phone.</p>
+
+<h2>1.1 What it works out for you</h2>
+
+<table border="1" cellpadding="6" cellspacing="0">
+<tr>
+  <th align="left">Result</th>
+  <th align="left">What it means</th>
+</tr>
+<tr>
+  <td>Shot detection</td>
+  <td>Where each shot starts and ends in the video, so a long session is broken into individual attempts.</td>
+</tr>
+<tr>
+  <td>MAKE / MISS</td>
+  <td>Whether the ball went through the hoop, decided from several independent visual tests.</td>
+</tr>
+<tr>
+  <td>Verdict method</td>
+  <td>Which test made the call (for example "through the rim" or "net swish"). Shown so you can sanity-check a surprising result.</td>
+</tr>
+<tr>
+  <td>Form score (0–100)</td>
+  <td>Shooting-form quality, judged separately from whether the shot went in. A bad-looking make still scores badly.</td>
+</tr>
+<tr>
+  <td>Coaching cues</td>
+  <td>Short, specific notes — body mechanics first (arms, knees), then ball-flight notes (arc, release angle, consistency).</td>
+</tr>
+<tr>
+  <td>Shot type</td>
+  <td>Layup, jump shot, or floater, worked out from the shape of the arc relative to the rim.</td>
+</tr>
+<tr>
+  <td>Session stats</td>
+  <td>Shots, makes, misses, make percentage, longest streak — saved to a local history.</td>
+</tr>
+<tr>
+  <td>Shot map</td>
+  <td>Every shot plotted on a half court at the spot it was taken from, colour-coded make/miss. Available for live workouts and analysed video sessions.</td>
+</tr>
+</table>
+
+<h2>1.2 The two ways it runs</h2>
+
+<p>HoopLab has two fundamentally different engines, and it is worth understanding which one you are using:</p>
+
+<ul>
+  <li><strong>Live Workout</strong> — real-time. The camera feed is analysed as it happens, and shots are counted the moment they finish, with optional spoken feedback. Fast and immediate, but it only records the score, shot type, and release spot; there is no video to review afterwards.</li>
+  <li><strong>Video analysis</strong> (Camera or Gallery) — after the fact. A recorded clip is analysed frame by frame at full fidelity, which is slower but produces the complete breakdown: trajectory overlay, form scores, coaching cues, and a scrubable video you can step through shot by shot.</li>
+</ul>
+
+<hr>
+
+<h1>2. Key Terms</h1>
+
+<table border="1" cellpadding="6" cellspacing="0">
+<tr><th align="left">Term</th><th align="left">Meaning</th></tr>
+<tr><td>Shot</td><td>One detected attempt — a slice of the video from just before release to just after the ball reaches the rim.</td></tr>
+<tr><td>Session</td><td>A saved analysis of one video: the shots found in it, plus their scores. Kept in Session History.</td></tr>
+<tr><td>Live workout</td><td>A saved run of the real-time mode: the shot-by-shot record, stats, and shot map. Also kept in Session History.</td></tr>
+<tr><td>Camera rig</td><td>How the phone is physically set up — Tripod (elevated, upright) or On the ground (low, tilted up). Set in Settings; it changes how analysis is tuned.</td></tr>
+<tr><td>Rim plan</td><td>Your choice of which hoop to score, optionally different for different sections of a video. Set on the "Choose the Rim" screen before analysis.</td></tr>
+<tr><td>Form score</td><td>0–100 quality rating of the shooting motion and ball flight. Independent of make/miss.</td></tr>
+<tr><td>Verdict method</td><td>The named test that decided MAKE or MISS for a shot.</td></tr>
+</table>
+
+<hr>
+
+<h1>3. Before You Shoot: Setting Up</h1>
+
+<p>Almost every accuracy problem comes from camera placement. Getting this right takes thirty seconds and matters more than anything else in the app.</p>
+
+<h2>3.1 Where to stand</h2>
+
+<p>HoopLab is tuned for <strong>one camera position</strong>: stand where the <strong>half-court line meets a sideline</strong>, and aim the camera across the court at the rim.</p>
+
+<p>There is no "camera angle" setting to get wrong — instead, the app shows a top-down court diagram marking the spot on the home screen, the camera screen, and the live-workout screen. Line yourself up with the diagram.</p>
+
+<h2>3.2 Hold the phone sideways</h2>
+
+<p>Record in <strong>landscape</strong>, always. The in-app camera and live-workout screens lock themselves to landscape automatically, and clips recorded in-app are encoded landscape regardless of your phone's auto-rotate setting.</p>
+
+<h2>3.3 Choose your camera rig (Settings)</h2>
+
+<p>Open <strong>Settings → Recording setup</strong> and pick the option that matches how your phone is propped. This is not a court-position setting — you stand in the same place either way. It describes the <em>geometry</em>, which changes how the ball's flight projects onto the screen, so the whole analysis pipeline is tuned per rig.</p>
+
+<table border="1" cellpadding="6" cellspacing="0">
+<tr><th align="left">Rig</th><th align="left">How to set it up</th><th align="left">Why it matters</th></tr>
+<tr>
+  <td>Tripod (elevated) — the default</td>
+  <td>Mount the phone sideways on a tripod around waist-to-chest height, screen upright, aimed level at the rim.</td>
+  <td>The arc and the rim opening project close to their true geometry. Cleanest results — prefer this if you have a tripod.</td>
+</tr>
+<tr>
+  <td>On the ground</td>
+  <td>Rest the phone on its side, low to the ground — leaned against a bottle or bag — tilted up so the whole rim and your release stay in frame.</td>
+  <td>The upward tilt foreshortens the vertical axis: arcs look flatter and the rim reads as a thin ellipse. Scoring compensates for this, but only if you tell it.</td>
+</tr>
+</table>
+
+<p>The active rig is shown as a banner on the home screen (tap it to change) and on the analysis screen before you press Analyze.</p>
+
+<h2>3.4 Recording tips</h2>
+
+<ul>
+  <li>Hold the phone sideways — record in landscape.</li>
+  <li>Use at least ~4 seconds of footage per shot.</li>
+  <li>Capture the full shot: release → peak → rim.</li>
+  <li>Keep the rim fully visible in frame the whole time.</li>
+  <li>Good, even lighting — avoid heavy shadows on the ball.</li>
+  <li>Film from the half-court / sideline corner, aimed across the court at the rim.</li>
+</ul>
+
+<hr>
+
+<h1>4. Choosing a Mode</h1>
+
+<p>The home screen ("Choose Method") offers three entry points. Use this to pick:</p>
+
+<table border="1" cellpadding="6" cellspacing="0">
+<tr>
+  <th align="left"></th>
+  <th align="left">Live Workout</th>
+  <th align="left">Camera</th>
+  <th align="left">Gallery</th>
+</tr>
+<tr><td>When to use it</td><td>Shooting right now, want a running count</td><td>Shooting right now, want the full breakdown</td><td>Analysing a clip you already have</td></tr>
+<tr><td>Speed</td><td>Instant — scores as you shoot</td><td>Analysis runs after recording</td><td>Analysis runs after importing</td></tr>
+<tr><td>Spoken feedback</td><td>Yes</td><td>No</td><td>No</td></tr>
+<tr><td>Video to review</td><td>No</td><td>Yes, with trajectory overlay</td><td>Yes, with trajectory overlay</td></tr>
+<tr><td>Form score and cues</td><td>No</td><td>Yes</td><td>Yes</td></tr>
+<tr><td>Shot map</td><td>Yes</td><td>Yes</td><td>Yes</td></tr>
+<tr><td>Trimming</td><td>Not applicable</td><td>No</td><td>Yes, before analysis</td></tr>
+</table>
+
+<p>The home screen also has two icons in the top bar: a <strong>History</strong> (clock) icon for saved sessions and workouts, and a <strong>Settings</strong> (gear) icon.</p>
+
+<hr>
+
+<h1>5. Live Workout — Step by Step</h1>
+
+<p>Real-time shot counting with spoken feedback. Best for solo practice where you want a running score without touching the phone.</p>
+
+<h2>5.1 Running a workout</h2>
+
+<ol>
+  <li>Prop the phone as described in section 3 and tap <strong>Live Workout</strong> on the home screen. The screen locks to landscape and stays awake for the whole session.</li>
+  <li>A dismissible hint card explains where to stand, reminds you to hold the phone sideways, and shows your active camera rig. Close it with the ✕ once you are set up.</li>
+  <li><strong>Aim so the rim sits inside the centre box.</strong> This is the important step — see below.</li>
+  <li>Shoot. Each completed attempt flashes a large <strong>MAKE</strong> or <strong>MISS</strong> in the middle of the screen, along with the shot type and the name of the test that decided it.</li>
+  <li>When you are done, press back. HoopLab offers to save the workout.</li>
+</ol>
+
+<h2>5.2 The centre reticle — only the centred hoop is tracked</h2>
+
+<p>When several hoops are visible, HoopLab tracks <strong>only the rim closest to the middle of the frame</strong>. The centre box on screen is your aiming guide: it turns <strong>green</strong> once a rim is sitting inside it.</p>
+
+<p>If the reticle never goes green, HoopLab is not locked onto your hoop and will not count shots — re-aim until it does.</p>
+
+<h2>5.3 The counters</h2>
+
+<p>The panel across the bottom shows, live:</p>
+
+<ul>
+  <li><strong>Makes</strong> (green), <strong>Misses</strong> (red), <strong>Streak</strong> — current consecutive makes (orange), and <strong>Total</strong></li>
+  <li>Below them: make percentage and best streak so far</li>
+  <li><strong>Reset</strong> — clears the counters and the recorded shots, and starts a fresh run</li>
+</ul>
+
+<h2>5.4 Controls in the top bar</h2>
+
+<table border="1" cellpadding="6" cellspacing="0">
+<tr><th align="left">Control</th><th align="left">What it does</th></tr>
+<tr><td>Back arrow</td><td>Leaves the workout, offering to save first if there are unsaved shots.</td></tr>
+<tr><td>Camera front/rear</td><td>Switches lens. The score is kept — it is the same workout — but all tracking state is thrown away, since the two lenses have different fields of view. Useful when shooting alone with the phone facing you.</td></tr>
+<tr><td>Volume on/off</td><td>Mutes or unmutes spoken feedback.</td></tr>
+<tr><td>Tune (sliders)</td><td>Opens the spoken-feedback options.</td></tr>
+</table>
+
+<h2>5.5 Spoken feedback</h2>
+
+<p>Three cues can be toggled independently in the tune sheet. Only the first is on by default:</p>
+
+<table border="1" cellpadding="6" cellspacing="0">
+<tr><th align="left">Option</th><th align="left">Says</th><th align="left">Default</th></tr>
+<tr><td>Make / miss call</td><td>"Make" or "Miss" after each shot</td><td>On</td></tr>
+<tr><td>Shots in a row</td><td>"3 in a row" — only on makes, from the second consecutive make onward</td><td>Off</td></tr>
+<tr><td>Total shots</td><td>"12 shots"</td><td>Off</td></tr>
+</table>
+
+<p>Cues are combined into one phrase, and a new cue interrupts one still playing so the audio never lags behind your shooting. On iOS the audio ducks other apps rather than stopping them, so your music keeps playing underneath. Your choices persist between sessions.</p>
+
+<h2>5.6 Saving the workout</h2>
+
+<p>When you leave with unsaved shots, a sheet appears previewing the workout — headline stats and the shot map — with <strong>Save</strong> and <strong>Discard</strong>. Dismissing the sheet without choosing keeps you in the workout.</p>
+
+<p>Saved workouts appear in Session History alongside video sessions.</p>
+
+<hr>
+
+<h1>6. Camera — Record and Analyse</h1>
+
+<ol>
+  <li>Tap <strong>Camera</strong>. The screen locks to landscape and the capture orientation is pinned, so the saved clip is landscape no matter how your phone is held.</li>
+  <li>Frame the hoop and record. There is a lens-switch control if you need the front camera.</li>
+  <li>Stop recording. HoopLab takes you straight to the <strong>Shot Analysis</strong> screen with your clip loaded — there is no trimming step.</li>
+  <li>Follow section 8 from there.</li>
+</ol>
+
+<hr>
+
+<h1>7. Gallery — Import, Trim, Analyse</h1>
+
+<ol>
+  <li>Tap <strong>Gallery</strong> and pick a video from your library.</li>
+  <li>The <strong>Trim Video</strong> screen opens with a thumbnail filmstrip. Drag the handles to the portion you want and tap the ✓ to confirm.</li>
+  <li><strong>Two-stage trimming for short clips:</strong> if your first trim leaves 15 seconds or less, HoopLab renders that section and immediately reopens the trimmer zoomed into it, so you can fine-tune to the exact frames. Longer trims render straight away.</li>
+  <li>The trimmed clip opens on the <strong>Shot Analysis</strong> screen.</li>
+</ol>
+
+<p>Trimming down to just the shooting is worth doing: it makes analysis faster and gives the detector less irrelevant footage to sift through.</p>
+
+<hr>
+
+<h1>8. The Shot Analysis Screen</h1>
+
+<p>This is where video analysis happens, and it is the richest screen in the app. It has three states: before analysis, during, and after.</p>
+
+<h2>8.1 Before you press Analyze</h2>
+
+<p>Two cards appear above the button:</p>
+
+<ul>
+  <li><strong>"Analyzing for: [rig]"</strong> — confirms which camera rig the analysis will be tuned for, with its setup tip. If this is wrong, change it in Settings before analysing.</li>
+  <li><strong>Rim card</strong> — which hoop will be scored. It reads <em>"Rim: auto (centered hoop)"</em> by default, meaning only the hoop nearest the middle of the frame is scored. Tap <strong>Choose</strong> to pick manually (section 9).</li>
+</ul>
+
+<p>Then press <strong>Analyze Shot</strong>.</p>
+
+<h2>8.2 While it runs</h2>
+
+<p>A progress panel shows a running count of frames processed and detections found, plus a pose-detection indicator that turns green once shooting motion has been spotted. There is a <strong>Stop</strong> button to cancel.</p>
+
+<p>On longer videos you will see the status change from <em>"Scanning for shots…"</em> to <em>"Analyzing…"</em> — that is the two-pass system described in section 11.3.</p>
+
+<h2>8.3 Reading the results</h2>
+
+<p><strong>Session summary</strong> across the top: Shots, Makes, Misses, and Make %.</p>
+
+<p><strong>Shot navigator</strong>: "Shot 3 of 7" with arrows either side and the shot's time range. Moving between shots seeks the video to that shot's start, and playback auto-advances to the next shot as one finishes. A trash icon deletes a shot that was detected in error.</p>
+
+<p><strong>Shot result card</strong> for the selected shot:</p>
+
+<ul>
+  <li><strong>MAKE</strong> (green) or <strong>MISS</strong> (red)</li>
+  <li><em>via [method]</em> — the test that decided it (see section 12)</li>
+  <li><strong>Form n/100</strong> — the form score, when there was enough to judge</li>
+  <li>Coaching cues, body-mechanics ones first</li>
+</ul>
+
+<p><strong>Video overlay</strong>: as the clip plays, the ball's trajectory is drawn as an orange path, the current ball position is boxed and dotted, and a red ring marks the target hoop. Predicted and ideal arcs are drawn as green dashed lines. Only the selected shot's trajectory is shown at a time.</p>
+
+<p><strong>Pose skeleton</strong>: the accessibility icon in the app bar toggles the shooter's skeleton on the overlay. It appears only once pose data exists.</p>
+
+<p><strong>Scrubber</strong> below the controls seeks through the video, so you can step through a shot frame by frame.</p>
+
+<h2>8.4 Finishing up</h2>
+
+<ul>
+  <li><strong>Re-analyze</strong> — clears the results so you can run again, for example after correcting the rim choice or the camera rig.</li>
+  <li><strong>Save Session</strong> — names and stores the analysis in Session History. Enabled once at least one shot was found.</li>
+</ul>
+
+<p>A one-line footnote reports total frames, detections, and shooting frames — useful for judging whether the detector saw enough to trust the result.</p>
+
+<hr>
+
+<h1>9. Choosing the Rim</h1>
+
+<p>Analysis can only score <strong>one hoop at a time</strong>. By default HoopLab assumes it is the hoop nearest the middle of the frame. That guess is wrong in two situations:</p>
+
+<ul>
+  <li>A background hoop sits closer to the centre than the one you are shooting at.</li>
+  <li>You moved to a different basket partway through the video.</li>
+</ul>
+
+<p>The <strong>Choose the Rim</strong> screen replaces the guess with your choice:</p>
+
+<ol>
+  <li>From the analysis screen, tap <strong>Choose</strong> on the rim card.</li>
+  <li>Scrub to a moment in the video. A still frame loads, with any rims the detector found outlined.</li>
+  <li><strong>Tap the hoop you are shooting at.</strong> Detected rims snap when tapped, but any tap works — so a rim the model misses can still be pointed at by hand.</li>
+  <li>If you changed baskets mid-video, use <strong>Split here</strong> at the moment of the change to start a new section, then pick the hoop for that section. <strong>Delete section</strong> merges one back.</li>
+  <li>Tap <strong>Done</strong>.</li>
+</ol>
+
+<p>The rim card then reads "Rim: N sections", and each section of the video is scored against the hoop you picked for it. The red ring on the playback overlay follows the same plan, so what you see is always the hoop the shot was scored against.</p>
+
+<hr>
+
+<h1>10. History, Shot Log, and Summaries</h1>
+
+<h2>10.1 Session History</h2>
+
+<p>Reached from the History (clock) icon on the home screen. Video sessions and live workouts appear together, newest first, with an aggregate stats header across the top. Pull down to refresh.</p>
+
+<p>Each card shows its name or date plus chips for shot count, makes, and make percentage. The trash icon deletes, with a confirmation. Video sessions whose underlying file has since been deleted from the phone show a struck-through video icon.</p>
+
+<h2>10.2 Shot Log (video sessions)</h2>
+
+<p>Tapping a saved video session opens its per-shot breakdown: session stats, the shot map, then each shot with its MAKE/MISS verdict (green or red), shot type, form score, and cues. Shots can be removed here, and the session renamed; leaving with unsaved edits prompts you to save or discard.</p>
+
+<p>Sessions analysed before the shot map existed have no map, because the rim measurement it needs was not recorded then. Re-analysing the video adds it.</p>
+
+<h2>10.3 Live Workout Summary</h2>
+
+<p>Tapping a saved live workout shows:</p>
+
+<ul>
+  <li><strong>Headline stats</strong> — Made (x/y), Make % (colour-coded: green at 50% or above, orange at 30% or above, red below), Best streak, and Misses.</li>
+  <li><strong>Shot types</strong> — chips counting layups, jump shots, and floaters.</li>
+  <li><strong>Shot map</strong> — every located shot plotted on a half court at the spot it was taken from, green for makes and red for misses. Shots that could not be placed still count in the stats, and are tallied under the map. See 11.8 for how the spots are worked out.</li>
+</ul>
+
+<hr>
+
+<h1>11. How the Analysis Works</h1>
+
+<p>This section is for the curious — you do not need it to use the app, but it explains why results come out the way they do.</p>
+
+<h2>11.1 The model</h2>
+
+<p>A single YOLO11n object detector (FP16-quantised TFLite, 640×640 input) runs on the device's Neural Engine (iOS) or GPU delegate (Android). It detects five classes:</p>
+
+<table border="1" cellpadding="6" cellspacing="0">
+<tr><th align="left">Class</th><th align="left">Meaning</th></tr>
+<tr><td>ball</td><td>The basketball</td></tr>
+<tr><td>made</td><td>Ball clearly inside or passing through the hoop</td></tr>
+<tr><td>person</td><td>A player — used to lock onto the shooter</td></tr>
+<tr><td>rim</td><td>The hoop</td></tr>
+<tr><td>shoot</td><td>Shooting motion in progress</td></tr>
+</table>
+
+<h2>11.2 The video pipeline</h2>
+
+<pre>
+Video
+  → FFmpeg extracts frames
+  → YOLO detects ball / rim / person / shoot / made on each frame
+  → ML Kit pose estimates the shooter's skeleton
+  → Shot segmentation splits the timeline into attempts
+  → Per shot: pick the hoop → decide MAKE/MISS → score form → classify type
+  → Trajectory overlay drawn over playback
+</pre>
+
+<h2>11.3 Two-pass analysis on longer videos</h2>
+
+<p>Most of a shooting session is not a shot — it is chasing rebounds, walking back, dribbling, resetting. For videos of <strong>45 seconds or more</strong>, HoopLab runs a cheap low-rate, low-resolution scan first (with no pose estimation, which is the expensive part) purely to find <em>where</em> the shots are. The expensive full-fidelity pass then runs only on those windows.</p>
+
+<p>Shorter clips skip planning entirely — there is little to save, and they are the ones people scrub frame by frame, so they keep full pose data throughout.</p>
+
+<p>Frames are extracted downscaled (1280 px on the long edge for the detailed pass, 640 px for the scan) because the models never see more detail than that anyway. All coordinates are scaled back to native video pixels, so the downscaling is invisible to everything downstream. Extracted frames are deleted as soon as they are consumed.</p>
+
+<h2>11.4 Finding shots</h2>
+
+<p>Shot segmentation keys on <strong>the ball's approach to a rim</strong>. Rim detections are clustered into stable candidates, and a stretch where the ball stays close to a rim counts as an attempt only if the ball actually travelled in from a distance — so a ball loitering under the hoop is correctly ignored.</p>
+
+<p>Shooting motion — fused from ML Kit pose and the model's own <code>shoot</code> class — acts as a <em>rescue</em> signal for ambiguous approaches, never as a hard gate. If no rim was ever detected, the detector falls back to segmenting on shooting motion alone, so a clip never silently yields nothing. Those fallback shots are surfaced but left unscored, since there is no rim to score against.</p>
+
+<h2>11.5 Deciding MAKE or MISS</h2>
+
+<p>Make detection is deliberately <strong>identical everywhere</strong> — the same logic live and offline, and the same logic for both camera rigs. A make is a make regardless of how you filmed it.</p>
+
+<p>The core idea: the ball must <em>fall through</em> the rim. It has to cross the ring plane <em>going down</em> (balls rise past rims all the time on long shots, passes, and rebounds), pass inside the true opening, come out the bottom, and drop roughly straight rather than kicking sideways. If the ball reappears above the rim afterwards, it bounced out — that is a hard veto applied ahead of every other signal.</p>
+
+<h2>11.6 Form scoring</h2>
+
+<p>Form is scored independently of the outcome, from two sources that are blended 50/50 when both are available:</p>
+
+<ul>
+  <li><strong>Ball flight</strong> — arc height, release angle, closeness to the target, and how smooth the trajectory is. The ideal bands shift for the ground rig, whose upward tilt makes every arc read flatter on screen.</li>
+  <li><strong>Body mechanics</strong> — arm angles at set and release, and knee bend, measured in 3D from the shooter's pose so the same posture reads consistently wherever you stand relative to the camera.</li>
+</ul>
+
+<p>Cues are ordered body-mechanics first, because those are what you can actually change.</p>
+
+<h2>11.7 Shot type</h2>
+
+<p>Layup, jump shot, or floater is decided purely geometrically, from how high the arc peaked above the rim and how far out it was at its peak — all measured in rim widths, so it holds at any distance, resolution, or zoom. The same classifier runs live and offline, so a shot labelled live and the same shot re-analysed later get the same type.</p>
+
+<h2>11.8 The shot map</h2>
+
+<p>The map draws a real half court — the key, the free-throw line and circle, the restricted-area arc, the three-point line and corners, the backboard and rim, and the near half of the centre circle — and puts every shot on the floor where it was taken from.</p>
+
+<p>That is possible because HoopLab prescribes one camera position. Standing on the half-court/sideline corner fixes where the camera is on the floor, so a release point in the frame is a line out of a known spot. Each shot is measured from the rim in rim widths: a rim is a known 1.5 ft across, so its on-screen width is the lens calibration, and no focal length, resolution, or zoom needs to be known. Sideways, that measurement gives the direction the shot came from; the drop between the rim at 10 ft and the ball at release gives how far along that line the shooter stood.</p>
+
+<p>Treat the positions as estimates. They are reliable enough to read where a player shoots from — clusters, which side, in or out of the paint, roughly inside or outside the arc — but not to measure a shot's distance, because release height and camera height vary shot to shot and the further out a shot is, the more floor a small on-screen error covers. Shots whose geometry lands off the court are reported as unplaced rather than dragged onto the nearest line. The map assumes the camera stood on the left-hand corner as it is drawn; filming from the other corner mirrors it.</p>
+
+<h2>11.9 How live mode differs</h2>
+
+<p>Live mode has a single camera frame's worth of time per decision, so it is deliberately leaner: it uses only the YOLO detections (no ML Kit pose), locks onto exactly one rim and one ball, and gates hard against dribbling so bouncing near the hoop never registers as a shot. It shares the make-detection and shot-type logic with the offline pipeline, which is why the two agree.</p>
+
+<hr>
+
+<h1>12. Verdict Method Glossary</h1>
+
+<p>The <em>via …</em> line on a shot result — and the small text on the live MAKE/MISS flash — names the test that decided it. On a wrong call, this tells you exactly which rule to question.</p>
+
+<table border="1" cellpadding="6" cellspacing="0">
+<tr><th align="left">Method</th><th align="left">Verdict</th><th align="left">Meaning</th></tr>
+<tr><td>through the rim</td><td>Make</td><td>The ball was tracked crossing down through the rim opening and out the bottom. The strongest signal.</td></tr>
+<tr><td>net swish</td><td>Make</td><td>The ball entered the opening and was genuinely lost for several frames — the net hid it — then reappeared below.</td></tr>
+<tr><td>made label</td><td>Make</td><td>The model itself recognised the ball inside the hoop.</td></tr>
+<tr><td>rim-out</td><td>Miss</td><td>The ball entered the opening but then reappeared above the rim — it bounced back out.</td></tr>
+<tr><td>no rim entry</td><td>Miss</td><td>The ball was tracked through the attempt but never entered the opening.</td></tr>
+<tr><td>unconfirmed</td><td>Miss</td><td>Nothing confirmed a make. Recorded as a miss rather than guessing.</td></tr>
+<tr><td>insufficient</td><td>Not scored</td><td>Too little tracking data to judge at all.</td></tr>
+</table>
+
+<hr>
+
+<h1>13. Troubleshooting</h1>
+
+<table border="1" cellpadding="6" cellspacing="0">
+<tr><th align="left">Symptom</th><th align="left">Likely cause and fix</th></tr>
+<tr>
+  <td>Live mode counts nothing</td>
+  <td>The centre reticle is not green, so no rim is locked. Re-aim so the hoop sits inside the centre box.</td>
+</tr>
+<tr>
+  <td>Makes scored against the wrong hoop</td>
+  <td>A background hoop is nearer the centre of frame. Use Choose the Rim to pick your hoop by hand.</td>
+</tr>
+<tr>
+  <td>Shots missing from a video</td>
+  <td>Usually the rim leaving frame, or the ball being lost in poor light. Keep the rim fully visible, improve lighting, and trim to the shooting.</td>
+</tr>
+<tr>
+  <td>Extra shots that never happened</td>
+  <td>Dribbling or rebounding near the hoop occasionally reads as an attempt. Delete the shot with the trash icon in the shot navigator, or remove it in the Shot Log.</td>
+</tr>
+<tr>
+  <td>Arcs judged too flat</td>
+  <td>The camera rig in Settings probably does not match your setup. A ground-level phone reads arcs flatter; tell HoopLab so it can compensate.</td>
+</tr>
+<tr>
+  <td>Analysis is slow</td>
+  <td>Expected on long or high-resolution clips. Trim to just the shooting. Videos of 45 seconds or more automatically use the faster two-pass scan.</td>
+</tr>
+<tr>
+  <td>Video missing in History</td>
+  <td>The clip was deleted from the phone. The stats survive; the video does not. The card shows a struck-through video icon.</td>
+</tr>
+<tr>
+  <td>No form score on a shot</td>
+  <td>Not enough of an arc, or no clear view of the shooter. Make sure the release and the shooter's body are in frame.</td>
+</tr>
+</table>
+
+<h2>13.1 Known limitations</h2>
+
+<ul>
+  <li><strong>Ball-tracking gaps.</strong> The detector occasionally loses the ball at peak height or when it passes behind a player. The pipeline tolerates this, but very sparse trajectories fall back to weaker estimates.</li>
+  <li><strong>Dense, rapid-fire sequences.</strong> Shots taken in quick succession can be merged or under-segmented.</li>
+  <li><strong>Pose accuracy.</strong> Skeleton estimation degrades with partial occlusion or unusual shooting mechanics, which weakens body-mechanics cues (but not make/miss).</li>
+  <li><strong>Live mode keeps no video.</strong> If you want to review the footage afterwards, use Camera instead.</li>
+</ul>
+
+<hr>
+
+<h1>14. Privacy and Your Data</h1>
+
+<ul>
+  <li><strong>Everything runs on-device.</strong> No backend, no account, and no network calls during analysis. Your video never leaves the phone.</li>
+  <li><strong>Sessions and workouts</strong> are stored as JSON in the app's own documents directory. Video sessions store a path to the clip, not a copy of it — delete the clip and the stats remain but the video does not.</li>
+  <li><strong>Extracted frames are temporary</strong> and deleted as soon as analysis finishes.</li>
+  <li><strong>Deleting</strong> a session or workout in History removes it permanently.</li>
+</ul>
+
+<hr>
+
+<h1>15. For Developers</h1>
+
+<h2>15.1 Running it</h2>
+
+<pre>
+flutter pub get
+flutter run
+flutter test
+</pre>
+
+<p>No backend and no configuration required.</p>
+
+<h2>15.2 Stack</h2>
+
+<!--
+  Deliberately a list, not a table: underscores inside table cells pick up a
+  literal backslash on import (ultralytics\_yolo), and every entry here is a
+  package name. In prose they render correctly.
+-->
+<ul>
+  <li><strong>Framework</strong> — Flutter 3 / Dart (SDK ^3.9.0)</li>
+  <li><strong>Object detection</strong> — YOLO11n, TFLite FP16, via <code>ultralytics_yolo</code> 0.1.36</li>
+  <li><strong>Pose detection</strong> — Google ML Kit Pose Detection</li>
+  <li><strong>Video processing</strong> — FFmpeg (<code>ffmpeg_kit_flutter_new</code>), plus <code>pro_video_editor</code> for trimming</li>
+  <li><strong>Playback</strong> — <code>video_player</code> with a Chewie fork</li>
+  <li><strong>Speech</strong> — <code>flutter_tts</code></li>
+</ul>
+
+<h2>15.3 Project layout</h2>
+
+<pre>
+lib/
+├── main.dart                        App entry + Material theme
+├── models/
+│   ├── clip.dart                    Clip, FrameData, Detection, Shot
+│   ├── session.dart                 Saved video sessions
+│   ├── live_workout.dart            Saved live workouts
+│   ├── recording_mode.dart          Tripod vs ground rig
+│   └── rim_plan.dart                Per-section hoop choice
+├── pages/
+│   ├── method_selector.dart         Home screen + gallery import + trimmer
+│   ├── camera.dart                  In-app recording
+│   ├── live_workout.dart            Real-time scoring view
+│   ├── live_workout_summary.dart    Live workout stats + shot map
+│   ├── rim_setup.dart               "Choose the Rim" screen
+│   ├── viewer.dart                  Analysis pipeline + results UI
+│   ├── session_history.dart         Saved sessions and workouts
+│   ├── shot_log.dart                Per-shot breakdown
+│   └── settings.dart                Camera rig + theme
+├── services/
+│   ├── session_storage.dart         Session persistence
+│   ├── live_workout_storage.dart    Live workout persistence
+│   ├── audio_feedback.dart          TTS + spoken-feedback prefs
+│   ├── orientation_lock.dart        Landscape locking
+│   ├── recording_mode_storage.dart  Camera rig persistence
+│   └── theme_storage.dart           Theme persistence
+├── utils/
+│   ├── analysis_planner.dart        Plans dense spans from the coarse scan
+│   ├── shot_detector.dart           Offline shot segmentation
+│   ├── live_shot_tracker.dart       Streaming shot/make detection
+│   ├── make_detector.dart           Shared make/miss determination
+│   ├── ball_tracker.dart            Single-ball tracking
+│   ├── release_detector.dart        Release-point detection
+│   ├── rim_selection.dart           Centre-most rim selection
+│   ├── shot_type_classifier.dart    Layup / jump shot / floater
+│   ├── court_map.dart               Half-court geometry + release-to-floor projection
+│   ├── shot_quality_evaluator.dart  Ball-flight form scoring
+│   ├── shooting_form_analyzer.dart  Body-mechanics scoring from pose
+│   ├── shooting_pose_detector.dart  ML Kit pose to shooting confidence
+│   └── trajectory_prediction.dart   Rim crossing and arc math
+└── widgets/
+    ├── trajectory_overlay.dart      Trajectory + skeleton painters
+    ├── clean_video_player.dart      Video player wrapper
+    ├── center_rim_reticle.dart      Live centring guide
+    ├── recording_angle_guide.dart   Top-down court diagram
+    ├── half_court.dart              Half-court painter
+    └── shot_heat_map.dart           Shot map (live workouts + sessions)
+</pre>
+
+<h2>15.4 Tests</h2>
+
+<p><code>flutter test</code> covers shot segmentation, make detection, ball tracking, release detection, shot-type classification, form analysis, rim selection and rim plans, analysis planning, live tracking, orientation locking, recording modes, the court projection behind the shot map, and session/workout persistence.</p>
+
+<hr>
+
+<h1>16. About This Document</h1>
+
+<p>This guide is generated from <code>docs/hooplab_app_guide.html</code> in the HoopLab repository and republished as features ship, so the source of truth lives next to the code it describes.</p>
+
+<h2>Change log</h2>
+
+<table border="1" cellpadding="6" cellspacing="0">
+<tr><th align="left">Date</th><th align="left">Change</th></tr>
+<tr><td>28 July 2026</td><td>Shot map rebuilt on a real half court, and added to video sessions (10.2, 11.8).</td></tr>
+<tr><td>27 July 2026</td><td>First edition. Covers live workout mode, camera and gallery analysis, the tripod and ground camera rigs, rim plans, shot-type classification, body-mechanics form scoring, the shot map, and the two-pass analysis system.</td></tr>
+</table>

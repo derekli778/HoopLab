@@ -1,0 +1,30 @@
+{
+  "worktree": {
+    "bgIsolation": "none"
+  },
+  "hooks": {
+    "PostToolUse": [
+      {
+        "matcher": "Write|Edit",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "f=$(jq -r '.tool_input.file_path // .tool_response.filePath // empty'); case \"$f\" in */lib/*|*/test/*|*/ios/*|*/android/*|*/macos/*|*/windows/*|*/linux/*|*/assets/*|*/pubspec.yaml) mkdir -p \"${CLAUDE_PROJECT_DIR:-.}/.claude\" && touch \"${CLAUDE_PROJECT_DIR:-.}/.claude/.timeline-pending\" ;; esac",
+            "timeout": 10
+          }
+        ]
+      }
+    ],
+    "Stop": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "M=\"${CLAUDE_PROJECT_DIR:-.}/.claude/.timeline-pending\"; if [ -f \"$M\" ]; then rm -f \"$M\"; printf %s \"{\\\"decision\\\": \\\"block\\\", \\\"reason\\\": \\\"App source changed this turn but the development timeline was not updated. Run: python3 scripts/timeline.py add --area <Area> --what \\\\\\\"<one plain-English sentence on what changed and why>\\\\\\\" --status \\\\\\\"In progress\\\\\\\"  Then tell the user it was logged and finish. Skip only if the edit was trivial (formatting/typo/revert) - say so instead.\\\"}\"; fi",
+            "timeout": 10
+          }
+        ]
+      }
+    ]
+  }
+}
